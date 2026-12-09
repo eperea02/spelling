@@ -1,27 +1,16 @@
 {
-  "week": "2026-11-16",
+  "week": "2026-12-07",
   "words": [
-    "go",
-    "so",
-    "no",
-    "be",
-    "we",
-    "me",
-    "he",
-    "she",
-    "hi",
-    "flu"
+    "bakes",
+    "cakes",
+    "makes",
+    "takes",
+    "snakes",
+    "bikes",
+    "likes",
+    "hikes",
+    "hopes",
+    "ropes"
   ],
-  "sentences": {
-    "go": "It is time to go to school.",
-    "so": "I was so happy to see you.",
-    "no": "There is no milk left in the fridge.",
-    "be": "I want to be a doctor someday.",
-    "we": "We are going to the beach.",
-    "me": "Come and play with me.",
-    "he": "He is my best friend.",
-    "she": "She likes to ride her bike.",
-    "hi": "I waved and said hi to my neighbor.",
-    "flu": "She stayed home because she had the flu."
-  }
+  "sentences": {}
 }

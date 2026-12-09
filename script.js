@@ -48,6 +48,9 @@
     el.gameHomeBtn = document.getElementById('game-home-btn');
     el.feedback = document.getElementById('feedback');
 
+    el.practicePanel = document.getElementById('practice-panel');
+    el.practiceList = document.getElementById('practice-list');
+
     el.hearTypePanel = document.getElementById('hear-type-panel');
     el.hearTypeInput = document.getElementById('hear-type-input');
     el.hearTypeSubmit = document.getElementById('hear-type-submit');
@@ -253,6 +256,7 @@
     }
     el.memoryGrid.innerHTML = '';
 
+    el.practicePanel.hidden = mode !== 'practice';
     el.hearTypePanel.hidden = mode !== 'hear-type' && mode !== 'sentence-spell';
     el.mcPanel.hidden = mode !== 'multiple-choice';
     el.unscramblePanel.hidden = mode !== 'unscramble';
@@ -268,9 +272,37 @@
       setupCrossword();
     } else if (mode === 'memory-match') {
       setupMemoryMatch();
+    } else if (mode === 'practice') {
+      setupPractice();
     } else {
       showCurrentWord();
     }
+  }
+
+  function setupPractice() {
+    el.gameProgress.textContent = state.words.length + ' word' + (state.words.length === 1 ? '' : 's') + ' this week';
+    el.practiceList.innerHTML = '';
+    state.words.forEach(function (word) {
+      var item = document.createElement('li');
+      item.className = 'practice-item';
+
+      var text = document.createElement('span');
+      text.className = 'practice-word';
+      text.textContent = word;
+      item.appendChild(text);
+
+      if (Speech.isSupported()) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'practice-hear-btn';
+        btn.setAttribute('aria-label', 'Hear "' + word + '"');
+        btn.textContent = '🔊';
+        btn.addEventListener('click', function () { Speech.speak(word, 'sounded-out'); });
+        item.appendChild(btn);
+      }
+
+      el.practiceList.appendChild(item);
+    });
   }
 
   function speakCurrentWord() {

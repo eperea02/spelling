@@ -8,7 +8,7 @@ GitHub Pages.
 
 - `index.html` — the whole page: home screen, game screen, results screen
 - `styles.css` — shared styling
-- `script.js` — DOM rendering and event wiring for all nine game modes
+- `script.js` — DOM rendering and event wiring for all ten game modes
 - `assets/logic.js` — pure game logic (shuffling, answer checking,
   multiple-choice distractor generation, letter scrambling, word search
   grid generation and selection matching, crossword layout generation
@@ -46,29 +46,32 @@ of using it in context. Commit and push — no other changes needed.
 
 ## Game modes
 
-1. **Hear It, Type It** — the word is spoken aloud (Web Speech API);
+1. **Practice** — just a clean list of this week's words, each with a
+   🔊 button to hear it spoken; no scoring, no round to finish. Meant
+   as a no-pressure first look before trying one of the quiz modes.
+2. **Hear It, Type It** — the word is spoken aloud (Web Speech API);
    type the spelling. Falls back to a length/first-letter hint if
    speech isn't supported on the browser.
-2. **Multiple Choice** — pick the correct spelling among a few
+3. **Multiple Choice** — pick the correct spelling among a few
    algorithmically generated near-miss options.
-3. **Unscramble** — tap scrambled letter tiles into the correct order.
-4. **Word Search** — tap the first letter of a word, then its last
+4. **Unscramble** — tap scrambled letter tiles into the correct order.
+5. **Word Search** — tap the first letter of a word, then its last
    letter, to find every word hidden in the grid (in any of 8
    directions, forwards or backwards).
-5. **Crossword** — a grid is generated from the week's word list
+6. **Crossword** — a grid is generated from the week's word list
    (words intersect on shared letters where possible). Tap a slot to
    hear it spoken aloud, then type the letters; a slot locks in green
    once it's filled correctly. Finishing every slot completes the
    round.
-6. **Flash Cards** — tap the card to hear the word and reveal its
+7. **Flash Cards** — tap the card to hear the word and reveal its
    spelling, then self-grade with "I Knew It" / "Missed It".
-7. **Missing Letter** — the word appears with about 40% of its letters
+8. **Missing Letter** — the word appears with about 40% of its letters
    blanked out; type the full word.
-8. **Spell It in a Sentence** — spelling-bee style: the word is spoken,
+9. **Spell It in a Sentence** — spelling-bee style: the word is spoken,
    used in a sentence, then spoken again (with the sentence also shown
    on screen, word blanked out); type the word.
-9. **Memory Match** — flip two cards at a time to pair each word's
-   spoken-word card with its written-spelling card.
+10. **Memory Match** — flip two cards at a time to pair each word's
+    spoken-word card with its written-spelling card.
 
 Every mode speaks words "sounded out": broken into syllable-ish chunks
 ("flip. ping.") at a slower rate (`splitIntoSyllables` in

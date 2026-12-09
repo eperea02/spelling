@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Spelling Practice</title>
-<meta name="description" content="Practice this week's spelling words with nine quick game modes." />
+<meta name="description" content="Practice this week's spelling words with ten quick game modes." />
 <link rel="stylesheet" href="styles.css" />
 <link rel="manifest" href="manifest.webmanifest" />
 <meta name="theme-color" content="#d1552f" />
@@ -29,6 +29,9 @@
     <p id="streak-display" class="streak"></p>
     <p id="load-error" class="empty-state" hidden></p>
     <div id="mode-list" class="mode-list">
+      <button type="button" class="mode-btn" data-mode="practice">
+        <span class="mode-title">📋 Practice</span>
+      </button>
       <button type="button" class="mode-btn" data-mode="hear-type">
         <span class="mode-title">🔊 Hear It, Type It</span>
         <span class="mode-star" data-star-for="hear-type" hidden>⭐ Perfect!</span>
@@ -71,6 +74,11 @@
   <section id="game-screen" class="screen" hidden>
     <button type="button" id="game-home-btn" class="home-btn" aria-label="Back to home">← Home</button>
     <p id="game-progress" class="game-progress"></p>
+
+    <div id="practice-panel" class="mode-panel" hidden>
+      <p class="hint">Here's this week's list — tap 🔊 to hear any word.</p>
+      <ul id="practice-list" class="practice-list"></ul>
+    </div>
 
     <div id="hear-type-panel" class="mode-panel" hidden>
       <button type="button" id="replay-audio-btn" class="plan-btn">🔊 Replay</button>

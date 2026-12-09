@@ -253,6 +253,38 @@ h1 { font-size: 1.6rem; margin: 0 0 8px; }
 .memory-card.revealed { background: #fdecc8; border-color: var(--accent); }
 .memory-card.matched { background: #e3f2e1; border-color: var(--correct); color: var(--correct); }
 
+.practice-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+.practice-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+.practice-word {
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+.practice-hear-btn {
+  padding: 6px 10px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
 .feedback { font-weight: 700; min-height: 1.5em; }
 .feedback:empty { visibility: hidden; }
 

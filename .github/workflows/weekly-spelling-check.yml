@@ -1,0 +1,53 @@
+name: Weekly spelling word check
+
+on:
+  schedule:
+    # 14:00 UTC daily — Kim's email arrives roughly weekly, so this
+    # catches it within a day of being sent.
+    - cron: '0 14 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check for a new spelling word list
+        id: check
+        env:
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: python scripts/check_spelling_email.py
+
+      - name: Run tests
+        if: steps.check.outputs.updated == 'true'
+        run: |
+          node --test tests/data.test.js
+          node --test tests/logic.test.js
+          node --test tests/storage.test.js
+
+      - name: Commit and push
+        if: steps.check.outputs.updated == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/words.json data/spelling_email_state.json
+          git commit -m "Update weekly word list from Kim's email (week of ${{ steps.check.outputs.week }})"
+          git push
+
+      - name: Send notification email
+        if: steps.check.outputs.updated == 'true'
+        env:
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          WEEK: ${{ steps.check.outputs.week }}
+          WORDS: ${{ steps.check.outputs.words }}
+        run: python scripts/send_update_notification.py

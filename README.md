@@ -19,10 +19,23 @@ GitHub Pages.
   versioned, unit tested with an injected fake store
 - `assets/speech.js` — Web Speech API wrapper (browser-only)
 - `data/words.json` — the current week's word list
+- `data/spelling_email_state.json` — IDs of the weekly-update emails
+  already imported, so the automation never double-applies one
+- `scripts/check_spelling_email.py` — reads Kim Robinson's weekly FACTS
+  email over IMAP, pulls out the "Spelling words for next week: ..."
+  line, and overwrites `data/words.json`
+- `scripts/send_update_notification.py` — emails a confirmation once a
+  new word list has been committed
+- `.github/workflows/weekly-spelling-check.yml` — runs the check daily
+  and auto-publishes a new list the day it's found (see "Automatic
+  weekly updates")
 
 ## Updating the weekly word list
 
-Edit `data/words.json`:
+The word list updates itself automatically (see below) whenever Kim's
+weekly email includes one. To set it by hand instead — or to add
+example sentences, which the automation doesn't fill in — edit
+`data/words.json`:
 
 ```json
 {
@@ -87,12 +100,47 @@ Progress (best score per week/mode, and a daily play streak) is saved
 in the browser's localStorage — private to that phone/browser, no
 account needed.
 
+## Automatic weekly updates
+
+A GitHub Actions workflow checks Kim Robinson's inbox (the "First Grade
+Weekly Update" emails from FACTS) once a day. When it finds a word list
+in an email it hasn't imported yet, it **publishes it immediately** —
+overwrites `data/words.json`, runs the tests, commits, and pushes
+straight to `main` — then emails a confirmation to the same inbox
+("Spelling words updated: week of ..."). There's no review step: the
+notification email *is* the record of what changed, so glance at it
+each week in case a word got misread.
+
+The parser looks for a sentence shaped like "Spelling words for next
+week: word, word, word." anywhere in the email body and takes the
+comma-separated list up to the first period. The new week is labeled
+with the Monday following the email's date. Sentences aren't set by
+the automation — add them by hand afterward if you want
+**Spell It in a Sentence** to use real examples that week.
+
+One-time setup (your Google account, then the repository):
+
+1. Turn on 2-Step Verification on the Gmail account these updates
+   arrive at (myaccount.google.com/security), if it isn't already on.
+2. Create an **App Password** (search "App Passwords" in your Google
+   Account, choose "Mail" / "Other (Custom name)") — a 16-character
+   password just for this workflow.
+3. **Settings → Secrets and variables → Actions → New repository
+   secret**, add two secrets: `GMAIL_ADDRESS` (the full email address)
+   and `GMAIL_APP_PASSWORD` (the 16-character password from step 2).
+
+Until both secrets are set, the daily run simply fails (red ✗ in the
+**Actions** tab) without touching the repo. To run it on demand, or to
+test the setup, open **Actions → Weekly spelling word check → Run
+workflow**.
+
 ## Running the tests
 
 ```bash
 node --test tests/data.test.js
 node --test tests/logic.test.js
 node --test tests/storage.test.js
+python3 -m unittest discover -s tests -p "test_*.py" -v
 ```
 
 ## Running locally

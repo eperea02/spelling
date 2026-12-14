@@ -32,6 +32,9 @@
     memoryMatchedCount: 0,
     memoryBusy: false,
     memoryFlashTimer: null,
+    soundOutZoneCount: 1,
+    soundOutMaxZoneReached: -1,
+    soundOutSyllableEls: [],
   };
 
   var el = {};
@@ -50,6 +53,13 @@
 
     el.practicePanel = document.getElementById('practice-panel');
     el.practiceList = document.getElementById('practice-list');
+
+    el.soundItOutPanel = document.getElementById('sound-it-out-panel');
+    el.soundItOutHint = document.getElementById('sound-it-out-hint');
+    el.soundItOutWord = document.getElementById('sound-it-out-word');
+    el.soundItOutSlider = document.getElementById('sound-it-out-slider');
+    el.soundItOutBackBtn = document.getElementById('sound-it-out-back-btn');
+    el.soundItOutNextBtn = document.getElementById('sound-it-out-next-btn');
 
     el.hearTypePanel = document.getElementById('hear-type-panel');
     el.hearTypeInput = document.getElementById('hear-type-input');
@@ -162,6 +172,9 @@
       renderHome();
     });
     el.gameHomeBtn.addEventListener('click', goHome);
+    el.soundItOutSlider.addEventListener('input', onSoundItOutSliderInput);
+    el.soundItOutBackBtn.addEventListener('click', function () { stepSoundItOut(-1); });
+    el.soundItOutNextBtn.addEventListener('click', function () { stepSoundItOut(1); });
   }
 
   function goHome() {
@@ -227,6 +240,7 @@
   function startRound(mode) {
     state.mode = mode;
     state.order = shuffleWords(state.words);
+    if (mode === 'sound-it-out') state.order = state.words.slice();
     state.index = 0;
     state.results = [];
     el.homeScreen.hidden = true;
@@ -255,8 +269,10 @@
       state.memoryFlashTimer = null;
     }
     el.memoryGrid.innerHTML = '';
+    el.soundItOutWord.innerHTML = '';
 
     el.practicePanel.hidden = mode !== 'practice';
+    el.soundItOutPanel.hidden = mode !== 'sound-it-out';
     el.hearTypePanel.hidden = mode !== 'hear-type' && mode !== 'sentence-spell';
     el.mcPanel.hidden = mode !== 'multiple-choice';
     el.unscramblePanel.hidden = mode !== 'unscramble';
@@ -274,6 +290,8 @@
       setupMemoryMatch();
     } else if (mode === 'practice') {
       setupPractice();
+    } else if (mode === 'sound-it-out') {
+      setupSoundItOut();
     } else {
       showCurrentWord();
     }
@@ -303,6 +321,71 @@
 
       el.practiceList.appendChild(item);
     });
+  }
+
+  function setupSoundItOut() {
+    state.index = 0;
+    showSoundItOutWord();
+  }
+
+  function showSoundItOutWord() {
+    var word = state.order[state.index];
+    state.soundOutZoneCount = splitIntoSyllables(word).length;
+    state.soundOutMaxZoneReached = -1;
+    el.soundItOutSlider.value = 0;
+    el.gameProgress.textContent = 'Word ' + (state.index + 1) + ' of ' + state.order.length;
+    el.soundItOutHint.hidden = Speech.isSupported();
+    el.soundItOutHint.textContent = 'Audio not supported on this browser — slide to reveal each part.';
+    renderSoundItOutWord(word);
+  }
+
+  function renderSoundItOutWord(word) {
+    el.soundItOutWord.innerHTML = '';
+    state.soundOutSyllableEls = splitIntoSyllables(word).map(function (syllable) {
+      var span = document.createElement('span');
+      span.className = 'sound-out-syllable';
+      span.textContent = syllable;
+      el.soundItOutWord.appendChild(span);
+      return span;
+    });
+    highlightSoundItOutZone(0);
+  }
+
+  function highlightSoundItOutZone(zoneIndex) {
+    state.soundOutSyllableEls.forEach(function (span, i) {
+      span.classList.toggle('active', i === zoneIndex);
+    });
+  }
+
+  function onSoundItOutSliderInput() {
+    var value = Number(el.soundItOutSlider.value);
+    if (value === 0) state.soundOutMaxZoneReached = -1;
+    var zoneIndex = zoneIndexForSliderValue(value, state.soundOutZoneCount);
+    highlightSoundItOutZone(zoneIndex);
+    if (zoneIndex > state.soundOutMaxZoneReached) {
+      speakSoundItOutZone(zoneIndex);
+      state.soundOutMaxZoneReached = zoneIndex;
+    }
+  }
+
+  function speakSoundItOutZone(zoneIndex) {
+    if (!Speech.isSupported()) return;
+    var word = state.order[state.index];
+    var syllable = state.soundOutSyllableEls[zoneIndex].textContent;
+    if (zoneIndex === state.soundOutZoneCount - 1) {
+      Speech.speakSequence([
+        { text: syllable, style: 'sounded-out' },
+        { text: word },
+      ]);
+    } else {
+      Speech.speak(syllable, 'sounded-out');
+    }
+  }
+
+  function stepSoundItOut(delta) {
+    Speech.cancel();
+    state.index = (state.index + delta + state.order.length) % state.order.length;
+    showSoundItOutWord();
   }
 
   function speakCurrentWord() {

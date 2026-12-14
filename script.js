@@ -369,9 +369,14 @@
   // TEMPORARY diagnostic readout while debugging no-audio reports on iOS -
   // remove once the real fix is confirmed. No devtools needed: the numbers
   // are visible right on the page.
+  // Bump this string with every deploy of this debug build, so a stale
+  // cached copy on the test device is obvious instead of silently making
+  // every fix look like it did nothing.
+  var SOUND_OUT_DEBUG_BUILD = 'build-5-cachecheck';
+
   function renderSoundOutDebug() {
     var d = state.soundOutDebug;
-    el.soundItOutDebug.textContent = 'debug: supported=' + Speech.isSupported() +
+    el.soundItOutDebug.textContent = 'debug[' + SOUND_OUT_DEBUG_BUILD + ']: supported=' + Speech.isSupported() +
       ' voices=' + (Speech.isSupported() ? window.speechSynthesis.getVoices().length : 'n/a') +
       ' input=' + d.input + ' touchstart=' + d.touchstart + ' touchend=' + d.touchend +
       ' speak()=' + d.speak + (d.speakError ? ' ERROR=' + d.speakError : '') +

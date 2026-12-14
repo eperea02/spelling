@@ -359,11 +359,21 @@
 
   function onSoundItOutSliderInput() {
     var value = Number(el.soundItOutSlider.value);
-    if (value === 0) state.soundOutMaxZoneReached = -1;
+    if (value === 0) {
+      Speech.cancel();
+      state.soundOutMaxZoneReached = -1;
+    }
     var zoneIndex = zoneIndexForSliderValue(value, state.soundOutZoneCount);
     highlightSoundItOutZone(zoneIndex);
     if (zoneIndex > state.soundOutMaxZoneReached) {
-      speakSoundItOutZone(zoneIndex);
+      // Queue every zone between the last one reached and this one, not just
+      // this one: a single fast drag (or a tap on the track) can jump past
+      // several zones in one input event, and each is still owed its sound.
+      // Queueing (not cancel-and-speak) also means an earlier syllable
+      // finishes playing instead of being cut off by the next one.
+      for (var z = state.soundOutMaxZoneReached + 1; z <= zoneIndex; z++) {
+        speakSoundItOutZone(z);
+      }
       state.soundOutMaxZoneReached = zoneIndex;
     }
   }
@@ -372,13 +382,9 @@
     if (!Speech.isSupported()) return;
     var word = state.order[state.index];
     var syllable = state.soundOutSyllableEls[zoneIndex].textContent;
+    Speech.enqueue(syllable, 'sounded-out');
     if (zoneIndex === state.soundOutZoneCount - 1) {
-      Speech.speakSequence([
-        { text: syllable, style: 'sounded-out' },
-        { text: word },
-      ]);
-    } else {
-      Speech.speak(syllable, 'sounded-out');
+      Speech.enqueue(word);
     }
   }
 

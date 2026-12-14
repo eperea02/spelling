@@ -51,5 +51,15 @@ var Speech = (function () {
     if (isSupported()) window.speechSynthesis.cancel();
   }
 
-  return { isSupported: isSupported, speak: speak, speakSequence: speakSequence, cancel: cancel };
+  // Queues one utterance after whatever's already queued, without cancelling
+  // it first — unlike speak()/speakSequence(). For callers that fire many
+  // times in quick succession (e.g. a slider dragged across several zones)
+  // and want each one to finish instead of cutting off the last.
+  function enqueue(text, style) {
+    if (!isSupported()) return false;
+    speakOne(text, style);
+    return true;
+  }
+
+  return { isSupported: isSupported, speak: speak, speakSequence: speakSequence, enqueue: enqueue, cancel: cancel };
 })();

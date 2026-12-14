@@ -35,7 +35,8 @@
     soundOutZoneCount: 1,
     soundOutMaxZoneReached: -1,
     soundOutSyllableEls: [],
-    soundOutDebug: { input: 0, touchstart: 0, touchmove: 0, speak: 0, speakError: '' },
+    soundOutTouchActive: false,
+    soundOutDebug: { input: 0, touchstart: 0, touchend: 0, speak: 0, speakError: '' },
   };
 
   var el = {};
@@ -175,15 +176,17 @@
     });
     el.gameHomeBtn.addEventListener('click', goHome);
     el.soundItOutSlider.addEventListener('input', onSoundItOutSliderInput);
-    // iOS Safari doesn't treat a range input's synthetic 'input' event (fired
-    // while dragging) as a user gesture for speechSynthesis.speak() - it
-    // silently does nothing, even though the exact same call works fine from
-    // a tap/click elsewhere in the app. Raw touch events are on its gesture
-    // allowlist, so drive the same handler from those too on touch devices;
-    // calling it twice for one value change is harmless (already-reached
-    // zones just don't speak again).
+    // iOS Safari silently drops speechSynthesis.speak() unless it's called
+    // from inside an event it recognizes as a user gesture - confirmed (via
+    // on-device debug counters) that speak() runs fine with voices loaded,
+    // but produces no audio when called from 'input' while a touch drag is
+    // live. Reports from other projects hitting this say Safari counts
+    // touchend (and click/keydown) as a gesture but not touchstart/
+    // pointerdown/continuous move events, so speech during a touch drag is
+    // deferred to touchend instead (see onSoundItOutSliderInput) - the
+    // slider still tracks/highlights live via 'input', only the audio waits.
     el.soundItOutSlider.addEventListener('touchstart', onSoundItOutSliderInput);
-    el.soundItOutSlider.addEventListener('touchmove', onSoundItOutSliderInput);
+    el.soundItOutSlider.addEventListener('touchend', onSoundItOutSliderInput);
     el.soundItOutBackBtn.addEventListener('click', function () { stepSoundItOut(-1); });
     el.soundItOutNextBtn.addEventListener('click', function () { stepSoundItOut(1); });
   }
@@ -347,7 +350,8 @@
     el.gameProgress.textContent = 'Word ' + (state.index + 1) + ' of ' + state.order.length;
     el.soundItOutHint.hidden = Speech.isSupported();
     el.soundItOutHint.textContent = 'Audio not supported on this browser — slide to reveal each part.';
-    state.soundOutDebug = { input: 0, touchstart: 0, touchmove: 0, speak: 0, speakError: '' };
+    state.soundOutTouchActive = false;
+    state.soundOutDebug = { input: 0, touchstart: 0, touchend: 0, speak: 0, speakError: '' };
     renderSoundOutDebug();
     renderSoundItOutWord(word);
   }
@@ -359,7 +363,7 @@
     var d = state.soundOutDebug;
     el.soundItOutDebug.textContent = 'debug: supported=' + Speech.isSupported() +
       ' voices=' + (Speech.isSupported() ? window.speechSynthesis.getVoices().length : 'n/a') +
-      ' input=' + d.input + ' touchstart=' + d.touchstart + ' touchmove=' + d.touchmove +
+      ' input=' + d.input + ' touchstart=' + d.touchstart + ' touchend=' + d.touchend +
       ' speak()=' + d.speak + (d.speakError ? ' ERROR=' + d.speakError : '');
   }
 
@@ -383,14 +387,25 @@
 
   function onSoundItOutSliderInput(evt) {
     if (evt && state.soundOutDebug[evt.type] !== undefined) state.soundOutDebug[evt.type]++;
+    if (evt && evt.type === 'touchstart') state.soundOutTouchActive = true;
+
     var value = Number(el.soundItOutSlider.value);
     if (value === 0) {
       Speech.cancel();
       state.soundOutMaxZoneReached = -1;
     }
     var zoneIndex = zoneIndexForSliderValue(value, state.soundOutZoneCount);
+    // The highlight always tracks live, on every event, even while audio is
+    // deferred below - the word's visual progress shouldn't lag the finger.
     highlightSoundItOutZone(zoneIndex);
-    if (zoneIndex > state.soundOutMaxZoneReached) {
+
+    // iOS Safari silently drops speech started mid-touch-drag (see the
+    // listener setup above), so while a touch is in progress, skip speaking
+    // and only catch up once touchend fires - a recognized gesture there.
+    // A plain mouse/keyboard drag never sets soundOutTouchActive, so this
+    // never defers for those; they keep speaking live on every 'input'.
+    var deferringForTouch = state.soundOutTouchActive && (!evt || evt.type !== 'touchend');
+    if (!deferringForTouch && zoneIndex > state.soundOutMaxZoneReached) {
       // Queue every zone between the last one reached and this one, not just
       // this one: a single fast drag (or a tap on the track) can jump past
       // several zones in one input event, and each is still owed its sound.
@@ -401,6 +416,8 @@
       }
       state.soundOutMaxZoneReached = zoneIndex;
     }
+
+    if (evt && evt.type === 'touchend') state.soundOutTouchActive = false;
     renderSoundOutDebug();
   }
 

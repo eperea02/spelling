@@ -214,6 +214,12 @@ function splitIntoSyllables(word) {
   return syllables;
 }
 
+// Maps a slider reading in [0, 100] to a zone index in [0, zoneCount - 1],
+// for the Sound It Out mode's syllable-zone slider.
+function zoneIndexForSliderValue(value, zoneCount) {
+  return Math.min(zoneCount - 1, Math.floor((value / 100) * zoneCount));
+}
+
 function tallyScore(results) {
   var correct = results.filter(function (r) { return r === true; }).length;
   return { correct: correct, total: results.length };
@@ -511,6 +517,7 @@ if (typeof module !== 'undefined' && module.exports) {
     buildSentencePrompt: buildSentencePrompt,
     maskSentence: maskSentence,
     splitIntoSyllables: splitIntoSyllables,
+    zoneIndexForSliderValue: zoneIndexForSliderValue,
     tallyScore: tallyScore,
     updateStreak: updateStreak,
     toLocalDateString: toLocalDateString,

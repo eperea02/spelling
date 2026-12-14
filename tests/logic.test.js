@@ -8,7 +8,7 @@ const {
   buildWordSearchGrid, getWordSearchLineCells, matchWordSearchSelection,
   buildCrosswordLayout, crosswordSlotsAtCell,
   spellOutWord, maskWord, buildMemoryDeck, buildSentencePrompt, maskSentence,
-  splitIntoSyllables,
+  splitIntoSyllables, zoneIndexForSliderValue,
 } = require('../assets/logic.js');
 
 test('shuffleWords returns a new array with the same elements', () => {
@@ -527,4 +527,23 @@ test('splitIntoSyllables chunks always concatenate back to the exact original wo
 
 test('splitIntoSyllables handles a single-letter word without crashing', () => {
   assert.deepStrictEqual(splitIntoSyllables('a'), ['a']);
+});
+
+test('zoneIndexForSliderValue maps 0 to the first zone', () => {
+  assert.strictEqual(zoneIndexForSliderValue(0, 3), 0);
+});
+
+test('zoneIndexForSliderValue maps 100 to the last zone, not past it', () => {
+  assert.strictEqual(zoneIndexForSliderValue(100, 3), 2);
+});
+
+test('zoneIndexForSliderValue divides the track evenly across zones', () => {
+  assert.strictEqual(zoneIndexForSliderValue(49, 2), 0);
+  assert.strictEqual(zoneIndexForSliderValue(50, 2), 1);
+});
+
+test('zoneIndexForSliderValue always returns zone 0 for a single-syllable word', () => {
+  assert.strictEqual(zoneIndexForSliderValue(0, 1), 0);
+  assert.strictEqual(zoneIndexForSliderValue(50, 1), 0);
+  assert.strictEqual(zoneIndexForSliderValue(100, 1), 0);
 });

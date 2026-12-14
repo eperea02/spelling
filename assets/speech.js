@@ -10,10 +10,37 @@ var Speech = (function () {
       typeof SpeechSynthesisUtterance !== 'undefined';
   }
 
+  // Some engines (iOS Safari especially) can silently garbage-collect a
+  // SpeechSynthesisUtterance before it's actually spoken if nothing keeps a
+  // reference to it after speak() returns - speak() is fire-and-forget, and
+  // the native engine doesn't always get to it immediately, so a GC cycle in
+  // that window drops it with no error. Keeping every pending utterance in
+  // this array (cleared once it starts, ends, or errors) prevents that.
+  var pending = [];
+
+  // TEMPORARY, for debugging the iOS no-audio report - remove once resolved.
+  // Lets a caller observe what actually happens to each utterance
+  // (queued/started/ended/errored), since speak() itself gives no feedback.
+  var debugHook = null;
+  function setDebugHook(fn) { debugHook = fn; }
+  function notifyDebug(type, text, detail) {
+    if (debugHook) debugHook(type, text, detail);
+  }
+
   function queueUtterance(text, rate) {
     var utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = rate;
+    pending.push(utterance);
+    function unpend() {
+      var i = pending.indexOf(utterance);
+      if (i !== -1) pending.splice(i, 1);
+    }
+    utterance.onstart = function () { notifyDebug('start', text); };
+    utterance.onend = function () { unpend(); notifyDebug('end', text); };
+    utterance.onerror = function (e) { unpend(); notifyDebug('error', text, e && e.error); };
     window.speechSynthesis.speak(utterance);
+    notifyDebug('queued', text);
+    return utterance;
   }
 
   // style: undefined/'word' speaks it plainly; 'spelled' names each letter
@@ -61,5 +88,5 @@ var Speech = (function () {
     return true;
   }
 
-  return { isSupported: isSupported, speak: speak, speakSequence: speakSequence, enqueue: enqueue, cancel: cancel };
+  return { isSupported: isSupported, speak: speak, speakSequence: speakSequence, enqueue: enqueue, cancel: cancel, setDebugHook: setDebugHook };
 })();

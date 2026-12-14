@@ -36,7 +36,7 @@
     soundOutMaxZoneReached: -1,
     soundOutSyllableEls: [],
     soundOutTouchActive: false,
-    soundOutDebug: { input: 0, touchstart: 0, touchend: 0, speak: 0, speakError: '' },
+    soundOutDebug: { input: 0, touchstart: 0, touchend: 0, speak: 0, speakError: '', events: [] },
   };
 
   var el = {};
@@ -116,6 +116,16 @@
   function init() {
     cacheDom();
     state.progress = ProgressStore.loadProgress(window.localStorage);
+
+    // TEMPORARY, for debugging the iOS no-audio report - remove once resolved.
+    if (Speech.setDebugHook) {
+      Speech.setDebugHook(function (type, text, detail) {
+        if (!state.soundOutDebug) return;
+        state.soundOutDebug.events.push(type + (detail ? ':' + detail : ''));
+        if (state.soundOutDebug.events.length > 8) state.soundOutDebug.events.shift();
+        renderSoundOutDebug();
+      });
+    }
 
     fetch('data/words.json')
       .then(function (res) {
@@ -351,7 +361,7 @@
     el.soundItOutHint.hidden = Speech.isSupported();
     el.soundItOutHint.textContent = 'Audio not supported on this browser — slide to reveal each part.';
     state.soundOutTouchActive = false;
-    state.soundOutDebug = { input: 0, touchstart: 0, touchend: 0, speak: 0, speakError: '' };
+    state.soundOutDebug = { input: 0, touchstart: 0, touchend: 0, speak: 0, speakError: '', events: [] };
     renderSoundOutDebug();
     renderSoundItOutWord(word);
   }
@@ -364,7 +374,8 @@
     el.soundItOutDebug.textContent = 'debug: supported=' + Speech.isSupported() +
       ' voices=' + (Speech.isSupported() ? window.speechSynthesis.getVoices().length : 'n/a') +
       ' input=' + d.input + ' touchstart=' + d.touchstart + ' touchend=' + d.touchend +
-      ' speak()=' + d.speak + (d.speakError ? ' ERROR=' + d.speakError : '');
+      ' speak()=' + d.speak + (d.speakError ? ' ERROR=' + d.speakError : '') +
+      ' events=[' + d.events.join(',') + ']';
   }
 
   function renderSoundItOutWord(word) {

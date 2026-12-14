@@ -221,6 +221,21 @@ h1 { font-size: 1.6rem; margin: 0 0 8px; }
 
 .sentence-context { font-style: italic; }
 
+.sound-out-word {
+  width: 100%;
+  padding: 24px;
+  font-size: 1.8rem;
+  font-weight: 700;
+  text-align: center;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+}
+.sound-out-syllable.active { color: var(--accent); text-decoration: underline; }
+.sound-out-slider { width: 100%; }
+.sound-out-controls { display: flex; gap: 10px; width: 100%; }
+.sound-out-controls .plan-btn { flex: 1; }
+
 .masked-word {
   width: 100%;
   padding: 24px;

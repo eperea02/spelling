@@ -32,6 +32,9 @@
       <button type="button" class="mode-btn" data-mode="practice">
         <span class="mode-title">📋 Practice</span>
       </button>
+      <button type="button" class="mode-btn" data-mode="sound-it-out">
+        <span class="mode-title">🐢 Sound It Out</span>
+      </button>
       <button type="button" class="mode-btn" data-mode="hear-type">
         <span class="mode-title">🔊 Hear It, Type It</span>
         <span class="mode-star" data-star-for="hear-type" hidden>⭐ Perfect!</span>
@@ -78,6 +81,17 @@
     <div id="practice-panel" class="mode-panel" hidden>
       <p class="hint">Here's this week's list — tap 🔊 to hear any word.</p>
       <ul id="practice-list" class="practice-list"></ul>
+    </div>
+
+    <div id="sound-it-out-panel" class="mode-panel" hidden>
+      <p class="hint">Slide left to right to sound out the word.</p>
+      <p id="sound-it-out-hint" class="hint" hidden></p>
+      <p id="sound-it-out-word" class="sound-out-word"></p>
+      <input type="range" id="sound-it-out-slider" class="sound-out-slider" min="0" max="100" value="0" />
+      <div class="sound-out-controls">
+        <button type="button" id="sound-it-out-back-btn" class="plan-btn plan-btn-secondary">← Back</button>
+        <button type="button" id="sound-it-out-next-btn" class="plan-btn">Next →</button>
+      </div>
     </div>
 
     <div id="hear-type-panel" class="mode-panel" hidden>

@@ -35,6 +35,7 @@
     soundOutZoneCount: 1,
     soundOutMaxZoneReached: -1,
     soundOutSyllableEls: [],
+    soundOutDebug: { input: 0, touchstart: 0, touchmove: 0, speak: 0, speakError: '' },
   };
 
   var el = {};
@@ -56,6 +57,7 @@
 
     el.soundItOutPanel = document.getElementById('sound-it-out-panel');
     el.soundItOutHint = document.getElementById('sound-it-out-hint');
+    el.soundItOutDebug = document.getElementById('sound-it-out-debug');
     el.soundItOutWord = document.getElementById('sound-it-out-word');
     el.soundItOutSlider = document.getElementById('sound-it-out-slider');
     el.soundItOutBackBtn = document.getElementById('sound-it-out-back-btn');
@@ -345,7 +347,20 @@
     el.gameProgress.textContent = 'Word ' + (state.index + 1) + ' of ' + state.order.length;
     el.soundItOutHint.hidden = Speech.isSupported();
     el.soundItOutHint.textContent = 'Audio not supported on this browser — slide to reveal each part.';
+    state.soundOutDebug = { input: 0, touchstart: 0, touchmove: 0, speak: 0, speakError: '' };
+    renderSoundOutDebug();
     renderSoundItOutWord(word);
+  }
+
+  // TEMPORARY diagnostic readout while debugging no-audio reports on iOS -
+  // remove once the real fix is confirmed. No devtools needed: the numbers
+  // are visible right on the page.
+  function renderSoundOutDebug() {
+    var d = state.soundOutDebug;
+    el.soundItOutDebug.textContent = 'debug: supported=' + Speech.isSupported() +
+      ' voices=' + (Speech.isSupported() ? window.speechSynthesis.getVoices().length : 'n/a') +
+      ' input=' + d.input + ' touchstart=' + d.touchstart + ' touchmove=' + d.touchmove +
+      ' speak()=' + d.speak + (d.speakError ? ' ERROR=' + d.speakError : '');
   }
 
   function renderSoundItOutWord(word) {
@@ -366,7 +381,8 @@
     });
   }
 
-  function onSoundItOutSliderInput() {
+  function onSoundItOutSliderInput(evt) {
+    if (evt && state.soundOutDebug[evt.type] !== undefined) state.soundOutDebug[evt.type]++;
     var value = Number(el.soundItOutSlider.value);
     if (value === 0) {
       Speech.cancel();
@@ -385,15 +401,22 @@
       }
       state.soundOutMaxZoneReached = zoneIndex;
     }
+    renderSoundOutDebug();
   }
 
   function speakSoundItOutZone(zoneIndex) {
     if (!Speech.isSupported()) return;
     var word = state.order[state.index];
     var syllable = state.soundOutSyllableEls[zoneIndex].textContent;
-    Speech.enqueue(syllable, 'sounded-out');
-    if (zoneIndex === state.soundOutZoneCount - 1) {
-      Speech.enqueue(word);
+    try {
+      Speech.enqueue(syllable, 'sounded-out');
+      state.soundOutDebug.speak++;
+      if (zoneIndex === state.soundOutZoneCount - 1) {
+        Speech.enqueue(word);
+        state.soundOutDebug.speak++;
+      }
+    } catch (e) {
+      state.soundOutDebug.speakError = e.message;
     }
   }
 

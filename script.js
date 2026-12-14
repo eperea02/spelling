@@ -173,6 +173,15 @@
     });
     el.gameHomeBtn.addEventListener('click', goHome);
     el.soundItOutSlider.addEventListener('input', onSoundItOutSliderInput);
+    // iOS Safari doesn't treat a range input's synthetic 'input' event (fired
+    // while dragging) as a user gesture for speechSynthesis.speak() - it
+    // silently does nothing, even though the exact same call works fine from
+    // a tap/click elsewhere in the app. Raw touch events are on its gesture
+    // allowlist, so drive the same handler from those too on touch devices;
+    // calling it twice for one value change is harmless (already-reached
+    // zones just don't speak again).
+    el.soundItOutSlider.addEventListener('touchstart', onSoundItOutSliderInput);
+    el.soundItOutSlider.addEventListener('touchmove', onSoundItOutSliderInput);
     el.soundItOutBackBtn.addEventListener('click', function () { stepSoundItOut(-1); });
     el.soundItOutNextBtn.addEventListener('click', function () { stepSoundItOut(1); });
   }

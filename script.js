@@ -401,9 +401,11 @@
     if (evt && evt.type === 'touchstart') state.soundOutTouchActive = true;
 
     var value = Number(el.soundItOutSlider.value);
+    var justCancelled = false;
     if (value === 0) {
       Speech.cancel();
       state.soundOutMaxZoneReached = -1;
+      justCancelled = true;
     }
     var zoneIndex = zoneIndexForSliderValue(value, state.soundOutZoneCount);
     // The highlight always tracks live, on every event, even while audio is
@@ -422,8 +424,22 @@
       // several zones in one input event, and each is still owed its sound.
       // Queueing (not cancel-and-speak) also means an earlier syllable
       // finishes playing instead of being cut off by the next one.
-      for (var z = state.soundOutMaxZoneReached + 1; z <= zoneIndex; z++) {
-        speakSoundItOutZone(z);
+      var fromZone = state.soundOutMaxZoneReached + 1;
+      var toZone = zoneIndex;
+      var speakQueuedZones = function () {
+        for (var z = fromZone; z <= toZone; z++) {
+          speakSoundItOutZone(z);
+        }
+      };
+      if (justCancelled) {
+        // Calling speak() in the same synchronous tick as a preceding
+        // cancel() can leave iOS Safari's speech queue permanently stuck -
+        // every utterance queued after it sits forever with no start/end/
+        // error event (confirmed via the debug hook above: all "queued",
+        // nothing else). Deferring by a tick avoids sharing that tick.
+        setTimeout(speakQueuedZones, 50);
+      } else {
+        speakQueuedZones();
       }
       state.soundOutMaxZoneReached = zoneIndex;
     }
